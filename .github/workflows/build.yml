@@ -1,0 +1,131 @@
+name: PC
+
+# Builds SPELUNKR for PC for Windows (MSYS2 UCRT64) and Linux. On a published
+# release, SPELUNKR-PC-windows.zip and SPELUNKR-PC-linux.tar.gz are attached to it.
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    # An uploaded source.tar is unpacked and committed once; the builds below unpack their own copy.
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v6
+      - name: Unpack an uploaded source archive (source.tar)
+        run: |
+          if [ -f source.tar ]; then
+            tar -xf source.tar && rm -f source.tar
+            git config user.name "spelunkr-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A && git commit -q -m "Unpack source" && git push
+          fi
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Source
+        run: if [ -f source.tar ]; then tar -xf source.tar && rm -f source.tar; fi
+      - name: Install libraries
+        if: hashFiles('desktop/Makefile') != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev libsdl2-ttf-dev libavcodec-dev libavutil-dev libswscale-dev \
+            libcurl4-openssl-dev pkg-config xvfb ffmpeg
+      - name: Fetch third-party sources and fonts
+        if: hashFiles('desktop/Makefile') != ''
+        working-directory: desktop
+        run: sh scripts/fetch-deps.sh
+      - name: Build
+        if: hashFiles('desktop/Makefile') != ''
+        working-directory: desktop
+        run: make -j4 BUILD_ID=$(echo $GITHUB_SHA | cut -c1-7)
+      - name: Pack
+        if: hashFiles('desktop/build/spelunkr') != ''
+        run: |
+          mkdir -p pack/SPELUNKR-PC && cp -r desktop/build/spelunkr desktop/build/assets LICENSE THIRD_PARTY.md pack/SPELUNKR-PC/
+          tar -czf SPELUNKR-PC-linux.tar.gz -C pack SPELUNKR-PC
+      - uses: actions/upload-artifact@v6
+        if: hashFiles('SPELUNKR-PC-linux.tar.gz') != ''
+        continue-on-error: true
+        with:
+          name: spelunkr-pc-linux
+          retention-days: 7
+          path: SPELUNKR-PC-linux.tar.gz
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: SPELUNKR-PC-linux.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make tar
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-SDL2_ttf
+            mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-ca-certificates
+      - name: Source
+        run: if [ -f source.tar ]; then tar -xf source.tar && rm -f source.tar; fi
+      - name: Fetch third-party sources and fonts
+        working-directory: desktop
+        run: sh scripts/fetch-deps.sh
+      - name: Build
+        working-directory: desktop
+        run: make -j4 BUILD_ID=$(echo $GITHUB_SHA | cut -c1-7)
+      - name: Bundle DLLs and certificates
+        working-directory: desktop
+        run: |
+          cp /ucrt64/etc/ssl/certs/ca-bundle.crt build/assets/cacert.pem
+          ldd build/spelunkr.exe | grep -i ucrt64 | awk '{print $3}' | sort -u | xargs -I{} cp {} build/
+          # MSYS2's SDL2 is sdl2-compat: SDL2.dll loads SDL3.dll at run time, so ldd doesn't list it.
+          cp /ucrt64/bin/SDL3.dll build/
+          ldd /ucrt64/bin/SDL3.dll | grep -i ucrt64 | awk '{print $3}' | sort -u | xargs -r -I{} cp -n {} build/
+          mkdir -p SPELUNKR-PC && cp -r build/spelunkr.exe build/*.dll build/assets SPELUNKR-PC/
+          cp ../LICENSE ../THIRD_PARTY.md SPELUNKR-PC/
+      - name: Smoke test (starts, opens a window, writes a log, quits)
+        working-directory: desktop/SPELUNKR-PC
+        shell: pwsh
+        env:
+          SDL_AUDIODRIVER: dummy
+        run: |
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          $p = Start-Process -FilePath .\spelunkr.exe -ArgumentList '--quit-after','5','--data','http://127.0.0.1:9/' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "spelunkr.exe didn't quit within 60 s" }
+          $log = Get-ChildItem "$env:APPDATA\TheLogicalShaman\SPELUNKR\logs" -Filter *.txt | Sort-Object LastWriteTime | Select-Object -Last 1
+          if (-not $log) { throw "no log written: the app didn't start (missing DLL?)" }
+          Get-Content $log.FullName
+          if ($p.ExitCode -ne 0) { throw "spelunkr.exe exited with $($p.ExitCode)" }
+      - name: Pack
+        working-directory: desktop
+        shell: pwsh
+        run: Compress-Archive -Path SPELUNKR-PC -DestinationPath ..\SPELUNKR-PC-windows.zip -Force
+      - uses: actions/upload-artifact@v6
+        continue-on-error: true
+        with:
+          name: spelunkr-pc-windows
+          retention-days: 7
+          path: SPELUNKR-PC-windows.zip
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: SPELUNKR-PC-windows.zip

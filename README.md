@@ -23,8 +23,13 @@
 **Added for the PC**
 - Retro TV sets (50s to 90s) and cozy rooms to watch them in, or plain full screen
 - Your New 3DS as the remote and second screen
-- Captions, favorites, profiles, a sleep timer and a TV-guide book
+- **Picture-in-picture** (new in v1.1): a second channel or a mini guide in the corner, in three sizes, that you can swap onto the big screen
+- Bulletins that crawl along the bottom when a new channel starts or a favorite show comes on
+- Show facts on the info banner (from Wikipedia and the Internet Archive), auto volume to even out loud and quiet tapes, and a Stats page
+- Screenshots with **F12** (saved in Pictures/SPELUNKR)
+- Captions, favorites, profiles, a sleep timer, a TV-guide book and a lock for the controls
 - Keyboard, mouse or game controller
+- Tells you when there's a new version (Menu > APP > Updates)
 
 ## Install
 **Windows (10 or 11, 64-bit):** download `SPELUNKR-PC-windows.zip` from the [latest release](../../releases/latest), unzip it anywhere and run `spelunkr.exe`.
@@ -55,6 +60,11 @@ Settings, the channel cache and logs are kept in `%APPDATA%\TheLogicalShaman\SPE
 | Space | Pause |
 | F or F11 | Fullscreen |
 | Esc | Menu (settings) |
+| Shift+Left / Right | Picture-in-picture: off, second channel, mini guide |
+| Shift+Up / Down | Picture-in-picture channel (or scroll the mini guide) |
+| Backspace with a picture-in-picture | Swap it onto the big screen (or watch the channel picked in the mini guide) |
+| F12 | Screenshot |
+| Ctrl+Alt+L | Lock / unlock the controls |
 
 **Mouse:** click anything on the controls bar, turn a TV set's knobs and press its buttons, scroll to zoom, double-click a set or room for full screen. Drag the chat panel's left edge (or Ctrl+wheel) to size it. In a room, drag the TV-guide book down (or Shift+Down / Shift+wheel) to see the TV past it.
 
@@ -90,9 +100,9 @@ Open an Issue with the newest file from the `logs` folder (Menu > APP > Open log
 
 ## How it works
 - The schedule comes from spelunkr.tv's published timetable (`data.spelunkr.tv/timetable.json` and its per-channel day files), so the app always matches the site.
-- Videos stream directly from the Internet Archive and are decoded with FFmpeg; the sound card is the clock, so picture and sound stay together.
+- Videos stream directly from the Internet Archive and are decoded with FFmpeg; the sound card is the clock, so picture and sound stay together. When a tape is bigger than the computer can decode smoothly, the app finds a smaller copy of it on archive.org.
 - It shares its tuner with SPELUNKR for 3DS and Switch, so a fix to one helps all three.
-- Requests identify themselves as `spelunkr-pc/1.0` and back off when something fails.
+- Requests identify themselves as `spelunkr-pc/1.1.0` and back off when something fails.
 
 ## Building
 Needs SDL2, SDL2_ttf, FFmpeg (libavcodec, libavutil, libswscale), libcurl and pkg-config. In `desktop/`: `sh scripts/fetch-deps.sh && make` (output: `build/spelunkr` and `build/assets/`). Windows builds use MSYS2 UCRT64; see `.github/workflows/build.yml` for the package list. GitHub Actions builds both on every push and attaches them to releases.

@@ -14,6 +14,8 @@
 
 <p align="center"><img src="docs/feature-tour.jpg" alt="spelunkr.tv: live channels, an old-school TV guide, live chat and reactions. SPELUNKR for PC adds retro TV sets, cozy rooms and your 3DS as the remote" width="100%"></p>
 
+<p align="center"><img src="docs/whats-new.jpg" alt="New in v1.1: picture-in-picture, a mini guide in the corner, show facts and more" width="100%"></p>
+
 ## Features
 **From spelunkr.tv**
 - "Live" TV channels streamed from the Internet Archive, in sync with the website

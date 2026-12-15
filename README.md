@@ -104,7 +104,7 @@ Open an Issue with the newest file from the `logs` folder (Menu > APP > Open log
 - The schedule comes from spelunkr.tv's published timetable (`data.spelunkr.tv/timetable.json` and its per-channel day files), so the app always matches the site.
 - Videos stream directly from the Internet Archive and are decoded with FFmpeg; the sound card is the clock, so picture and sound stay together. When a tape is bigger than the computer can decode smoothly, the app finds a smaller copy of it on archive.org.
 - It shares its tuner with SPELUNKR for 3DS and Switch, so a fix to one helps all three.
-- Requests identify themselves as `spelunkr-pc/1.1.0` and back off when something fails.
+- Requests identify themselves as `spelunkr-pc/<version>` and back off when something fails.
 
 ## Building
 Needs SDL2, SDL2_ttf, FFmpeg (libavcodec, libavutil, libswscale), libcurl and pkg-config. In `desktop/`: `sh scripts/fetch-deps.sh && make` (output: `build/spelunkr` and `build/assets/`). Windows builds use MSYS2 UCRT64; see `.github/workflows/build.yml` for the package list. GitHub Actions builds both on every push and attaches them to releases.
